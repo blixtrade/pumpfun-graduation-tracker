@@ -1,0 +1,48 @@
+{
+  "name": "pumpfun-graduation-tracker",
+  "version": "1.0.0",
+  "description": "Track pump.fun coins about to graduate (80%+ through the bonding curve) and the ones that just migrated to PumpSwap. CLI and Node library. Powered by memecoinapi.com.",
+  "type": "module",
+  "main": "index.js",
+  "exports": "./index.js",
+  "bin": {
+    "pumpfun-graduation-tracker": "cli.js"
+  },
+  "files": [
+    "index.js",
+    "cli.js",
+    "lib"
+  ],
+  "scripts": {
+    "test": "node --test test/run.test.js"
+  },
+  "keywords": [
+    "memecoin",
+    "solana",
+    "pumpfun",
+    "pump-fun",
+    "crypto",
+    "memecoin-api",
+    "solana-api",
+    "nodejs",
+    "cli",
+    "web3",
+    "bonding-curve",
+    "graduation",
+    "pumpswap",
+    "migration",
+    "king-of-the-hill",
+    "memecoin-trading",
+    "pumpfun-api",
+    "trading-bot"
+  ],
+  "homepage": "https://memecoinapi.com",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/blixtrade/pumpfun-graduation-tracker.git"
+  },
+  "license": "MIT",
+  "engines": {
+    "node": ">=18"
+  }
+}
