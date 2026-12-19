@@ -1,0 +1,141 @@
+{
+  "routes": {
+    "/v1/memecoin/graduating?limit=20": "graduating",
+    "/v1/memecoin/graduated?limit=3": "graduated"
+  },
+  "args": {
+    "_": []
+  },
+  "fixtures": {
+    "graduating": {
+      "graduating": [
+        {
+          "mint": "GfCYBjm53ccUbyyDUqWTQc2idTsjM1EQCPPYUiR3pump",
+          "name": "XmasCooke",
+          "symbol": "Cooke",
+          "price_usd": 1.9223454e-05,
+          "market_cap_usd": 19223,
+          "liquidity_usd": 4489,
+          "volume_24h_usd": 56768.46,
+          "created_at": "2026-11-28T16:00:07.000Z",
+          "stage": "near_graduation",
+          "progress_pct": 92,
+          "logo": "https://cdn.dexscreener.com/cms/images/aDo9yzqjaR-WpZJF?width=800&height=800&quality=95&format=auto",
+          "curve": "B21D9FM12hyERM6uicm2hYWt4tBRGUP9fRVbYhKCKh3W",
+          "pair": null,
+          "creator": "2EhBX8RhChQ4paeyfTFqPUKDkMA7BNZkxXsNdgG18djs",
+          "sol_to_graduate": 21.28
+        },
+        {
+          "mint": "H8sXPyLngdk9Wu29sxnKQckpEpu2jH787uncShBCpump",
+          "name": "plob",
+          "symbol": "plob",
+          "price_usd": 1.8300469e-05,
+          "market_cap_usd": 18300,
+          "liquidity_usd": 4329,
+          "volume_24h_usd": 39526.06,
+          "created_at": "2026-11-28T16:33:02.000Z",
+          "stage": "near_graduation",
+          "progress_pct": 90.9,
+          "logo": null,
+          "curve": "3CzMNei2FZZbUU9v5CrJs9z1GWndxxKEJwcmCqwMWfWB",
+          "pair": null,
+          "creator": "5FhsNPbWX1wzEaWJ5Xe64L62hchzCMEhpBtJVY2y4zKt",
+          "sol_to_graduate": 23.56
+        },
+        {
+          "mint": "hAmswnT9EBzM7tk6mWMoLn1dUf7MDGHV1zUQG7CSg3P",
+          "name": "SpaceX",
+          "symbol": "SpaceX",
+          "price_usd": 1.6140938e-05,
+          "market_cap_usd": 16141,
+          "liquidity_usd": 3937,
+          "volume_24h_usd": 7850.09,
+          "created_at": "2026-11-28T19:31:25.000Z",
+          "stage": "near_graduation",
+          "progress_pct": 88,
+          "logo": null,
+          "curve": "BRRsBgenutFexC8sDsV2K7DTWSLP9vaFZ4y4mhatP3YJ",
+          "pair": null,
+          "creator": "CEkp9PnCMJMiLm2LA59HmbsmbYuhyWonWo7b2jzmEYr8",
+          "sol_to_graduate": 29.12
+        }
+      ],
+      "count": 5,
+      "scanned": 199,
+      "unresolved": 0,
+      "sol_usd": 70.445,
+      "stage_means": {
+        "curve": "still in pump.fun's launch phase: buyers trade against the coin's own curve, and you sell back to it",
+        "near_graduation": "80 %+ of the launch curve is sold; the coin is about to get a real pool",
+        "graduated": "finished the launch curve and now trades in a real pool (PumpSwap)"
+      },
+      "source": "The pump.fun program read on chain through Solana RPC; prices, logos and volume from DexScreener where it lists the coin. Found by scanning every live SOL-priced curve with 64 %+ sold, then keeping those at 80 %+ created in the last 24 hours."
+    },
+    "graduated": {
+      "graduated": [
+        {
+          "mint": "F6b9KeCGgdjfkZhfgsDnkwrY9QfUxUaanB8YYQjjpump",
+          "name": "green cat",
+          "symbol": "GrenCAT",
+          "price_usd": 6.847e-08,
+          "market_cap_usd": 137,
+          "liquidity_usd": 278.19,
+          "volume_24h_usd": 3325.94,
+          "created_at": "2026-11-28T20:10:44.000Z",
+          "stage": "graduated",
+          "progress_pct": 100,
+          "logo": null,
+          "curve": "HXGRHY8bEZHA4oHCUUmNn7CDiTwsDV9xqKELumN4UMV3",
+          "pair": "5Wcj8fPGvpgbnJjGanwWUfvU7X2zuJztAefWjoHRV6iB",
+          "dex": "pumpswap",
+          "migrated_at": "2026-11-28T20:10:53.000Z",
+          "signature": "x6hAuzMBBuMx3AAobKjgq8YFFXgrqPQDEVVnGYS23Ssj1pCyrpjogVBUQfo6acZSQUhbgBgixkFiW2JVwrWEPcJ"
+        },
+        {
+          "mint": "5wrn4ZqCRhqKHJ1bEiCqL6V5tUZxKVAQKF49WR9upump",
+          "name": "Blackout Inu",
+          "symbol": "BI",
+          "price_usd": null,
+          "market_cap_usd": null,
+          "liquidity_usd": null,
+          "volume_24h_usd": 23480.13,
+          "created_at": "2026-11-28T20:07:24.000Z",
+          "stage": "graduated",
+          "progress_pct": 100,
+          "logo": null,
+          "curve": "62JayqAYonV1QVH8GKYkHiG7UkJnYRqLcgtj5Wc9L6iE",
+          "pair": "39cnGcj6cRRTTJCo1xMk7eUEgeHvaHBV4rtAgqDWnYeP",
+          "dex": "pumpswap",
+          "migrated_at": "2026-11-28T20:08:43.000Z",
+          "signature": "2xaHVf8Qxd4k89HsyY4Z8otjxWmYmoh5dQoFUFdwPo1bXGq3eDh39uFFy3hnnHm1pamhq1VqQQegwnPk8opNecWF"
+        },
+        {
+          "mint": "CbkSLGXxZFQy4UhiP8FJBzw4V9Yz4a3k5Us7xXvjpump",
+          "name": "Stuart Inu",
+          "symbol": "$SINU",
+          "price_usd": 3.393e-08,
+          "market_cap_usd": 68,
+          "liquidity_usd": 147.67,
+          "volume_24h_usd": 1727.77,
+          "created_at": "2026-11-28T20:08:15.000Z",
+          "stage": "graduated",
+          "progress_pct": 100,
+          "logo": null,
+          "curve": "2DyPUTobw5bNFr9n2bMJ59RJRzNb6uYwE2N3kR4ZxAC2",
+          "pair": "2y6nRDeVGHmrTeAp4MaNjSvtuHgdrjZf1vm62rZPq8hk",
+          "dex": "pumpswap",
+          "migrated_at": "2026-11-28T20:08:20.000Z",
+          "signature": "2TCguM2pU624EvCzWvgp2pzXUPxsxnsG1G3cWwRhLKA43GcSwzE6qsVvs5aQGz8xPvTD6FUNJqLNN5RNFHBvVhR5"
+        }
+      ],
+      "count": 5,
+      "stage_means": {
+        "curve": "still in pump.fun's launch phase: buyers trade against the coin's own curve, and you sell back to it",
+        "near_graduation": "80 %+ of the launch curve is sold; the coin is about to get a real pool",
+        "graduated": "finished the launch curve and now trades in a real pool (PumpSwap)"
+      },
+      "source": "The pump.fun program read on chain through Solana RPC; prices, logos and volume from DexScreener where it lists the coin. A graduation is the program's own migration transaction, which opens the coin's PumpSwap pool; `pair` is that pool."
+    }
+  }
+}
