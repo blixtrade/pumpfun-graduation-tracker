@@ -10,7 +10,7 @@ export const graduated = ({ limit = 20, ...o } = {}) => call('/v1/memecoin/gradu
 
 export function view(d) {
   if (d.graduated) return table(d.graduated, [['TICKER', (t) => t.symbol], ['MCAP', (t) => usd(t.market_cap_usd)], ['LIQUIDITY', (t) => usd(t.liquidity_usd)], ['DEX', (t) => t.dex], ['MIGRATED', (t) => ago(t.migrated_at)], ['MINT', (t) => t.mint]]);
-  return table(d.graduating || [], [['TICKER', (t) => t.symbol], ['MCAP', (t) => usd(t.market_cap_usd)], ['CURVE', (t) => t.progress_pct + '%'], ['SOL LEFT', (t) => num(t.sol_to_graduate)], ['AGE', (t) => ago(t.created_at)], ['MINT', (t) => t.mint]]);
+  return table(d.graduating || [], [['TICKER', (t) => t.symbol], ['MCAP', (t) => usd(t.market_cap_usd)], ['CURVE', (t) => t.progress_pct == null ? '-' : t.progress_pct + '%'], ['SOL LEFT', (t) => num(t.sol_to_graduate)], ['AGE', (t) => ago(t.created_at)], ['MINT', (t) => t.mint]]);
 }
 
 export async function run(args) {
