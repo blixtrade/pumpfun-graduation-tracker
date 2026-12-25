@@ -14,7 +14,15 @@ export function view(d) {
 }
 
 export async function run(args) {
-  const limit = Number(args.limit) || 20;
+  let limit = 20;
+  if (args.limit !== undefined) {
+    const raw = args.limit;
+    const parsed = typeof raw === 'number' ? raw : (typeof raw === 'string' && /^\d+$/.test(raw) ? Number(raw) : NaN);
+    if (!Number.isInteger(parsed) || parsed < 1 || parsed > 50) {
+      throw new Error(`Invalid --limit value: ${raw}. ${USAGE}`);
+    }
+    limit = parsed;
+  }
   const data = args._[0] === 'graduated' ? await graduated({ limit }) : await graduating({ limit });
   return { data, text: view(data) };
 }
