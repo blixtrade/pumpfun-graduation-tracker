@@ -31,7 +31,7 @@ export async function run(args) {
     const raw = args['min-progress'];
     const parsed = typeof raw === 'number'
       ? raw
-      : (typeof raw === 'string' && /^\d+(?:\.\d+)?$/.test(raw.trim()) ? Number(raw) : NaN);
+      : (typeof raw === 'string' && /^(?:\d+(?:\.\d*)?|\.\d+)$/.test(raw.trim()) ? Number(raw) : NaN);
     if (!Number.isFinite(parsed) || parsed < 0 || parsed > 100) {
       throw new Error(`Invalid --min-progress value: ${raw}. ${USAGE}`);
     }
