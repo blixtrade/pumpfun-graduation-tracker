@@ -1,7 +1,7 @@
 import { call, addr, API, KEY_URL, MemecoinApiError } from './lib/client.js';
 import { usd, pct, num, short, ago, yes, table } from './lib/format.js';
 export { API, KEY_URL, MemecoinApiError };
-export const USAGE = 'Usage: pumpfun-graduation-tracker [graduating|graduated] [--limit 20] [--json]';
+export const USAGE = 'Usage: pumpfun-graduation-tracker [graduating|graduated] [--limit 20] [--json] [--exit-code]';
 
 /** Coins 80%+ through the pump.fun curve. */
 export const graduating = ({ limit = 20, ...o } = {}) => call('/v1/memecoin/graduating', { ...o, query: { limit } });

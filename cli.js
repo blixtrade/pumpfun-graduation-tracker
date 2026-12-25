@@ -7,13 +7,14 @@ import { styleOutput } from './lib/format.js';
 const args = parse(process.argv.slice(2));
 if (args.version || args.v || args._.includes('-v')) { const { readFileSync } = await import('node:fs'); console.log(JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')).version); process.exit(0); }
 if (args.help || args.h) {
-  console.log(USAGE + '\n\nFlags: --demo (offline sample, no key)  --json  --no-color  --key <key>\nNeeds MEMECOINAPI_KEY for live queries (https://memecoinapi.com/keys).');
+  console.log(USAGE + '\n\nFlags: --demo (offline sample, no key)  --json  --no-color  --key <key>  --exit-code (exit 2 when the response has bundlers)\nNeeds MEMECOINAPI_KEY for live queries (https://memecoinapi.com/keys).');
   process.exit(0);
 }
 if (args.key) process.env.MEMECOINAPI_KEY = args.key;
 try {
   const out = args.demo ? await runDemo(run, args) : await run(args);
   if (out) {
+    if (args['exit-code'] && (out.data?.bundlers || []).length > 0) process.exitCode = 2;
     if (args.json) {
       console.log(JSON.stringify(out.data, null, 2));
     } else {
