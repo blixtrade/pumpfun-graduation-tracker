@@ -2,8 +2,9 @@ import { call, addr, API, KEY_URL, MemecoinApiError } from './lib/client.js';
 import { usd, pct, num, short, ago, yes, table } from './lib/format.js';
 export { API, KEY_URL, MemecoinApiError };
 export const USAGE = [
-  'Usage: pumpfun-graduation-tracker [graduating|graduated] [--limit 20] [--min-progress 0-100] [--watch] [--interval 15] [--json]',
+  'Usage: pumpfun-graduation-tracker [graduating|graduated] [--limit 20] [--min-progress 0-100] [--max-sol-left <n>] [--watch] [--interval 15] [--json]',
   '  --min-progress <0-100>  Only show graduating coins at or above this bonding-curve progress percentage',
+  '  --max-sol-left <n>      Only show graduating coins with at most this much SOL remaining to graduate',
   '  --watch                 Keep polling until interrupted and show newly seen coins',
   '  --interval <seconds>    Seconds between polls in --watch mode (default 15, min 5)',
 ].join('\n');
@@ -76,6 +77,17 @@ function parseOptions(args) {
     }
     minProgress = parsed;
   }
+  let maxSolLeft;
+  if (args['max-sol-left'] !== undefined) {
+    const raw = args['max-sol-left'];
+    const parsed = typeof raw === 'number'
+      ? raw
+      : (typeof raw === 'string' && /^(?:\d+(?:\.\d*)?|\.\d+)$/.test(raw.trim()) ? Number(raw) : NaN);
+    if (!Number.isFinite(parsed) || parsed < 0) {
+      throw new Error(`Invalid --max-sol-left value: ${raw}. ${USAGE}`);
+    }
+    maxSolLeft = parsed;
+  }
   const interval = parseInterval(args.interval);
   const rawMode = args._?.[0];
   const target = rawMode === undefined ? 'graduating' : rawMode;
@@ -83,17 +95,24 @@ function parseOptions(args) {
     throw new Error(`Unknown mode "${rawMode}". ${USAGE}`);
   }
   const watch = Boolean(args.watch) && !args.once;
-  return { limit, minProgress, interval, target, watch };
+  return { limit, minProgress, maxSolLeft, interval, target, watch };
 }
 
-async function fetchOnce({ limit, minProgress, target }, signal) {
+async function fetchOnce({ limit, minProgress, maxSolLeft, target }, signal) {
   const request = signal ? { signal } : {};
   const data = target === 'graduated'
     ? await graduated({ limit, ...request })
     : await graduating({ limit, ...request });
-  const filtered = minProgress === undefined || !Array.isArray(data?.graduating)
-    ? data
-    : { ...data, graduating: data.graduating.filter((t) => (t.progress_pct ?? 0) >= minProgress) };
+  let filtered = data;
+  if (minProgress !== undefined && Array.isArray(filtered?.graduating)) {
+    filtered = { ...filtered, graduating: filtered.graduating.filter((t) => (t.progress_pct ?? 0) >= minProgress) };
+  }
+  if (maxSolLeft !== undefined && Array.isArray(filtered?.graduating)) {
+    filtered = {
+      ...filtered,
+      graduating: filtered.graduating.filter((t) => Number.isFinite(t.sol_to_graduate) && t.sol_to_graduate <= maxSolLeft),
+    };
+  }
   return { data: filtered, text: view(filtered) };
 }
 
