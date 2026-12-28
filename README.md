@@ -62,6 +62,15 @@ npx github:blixtrade/pumpfun-graduation-tracker graduated  # coins that just mig
 
 Add `--json` to any command for the raw answer.
 
+Keep watching for new coins with `--watch` (poll every 15 seconds by default; minimum 5 seconds):
+
+```bash
+npx github:blixtrade/pumpfun-graduation-tracker --watch
+npx github:blixtrade/pumpfun-graduation-tracker graduated --watch --interval 30
+```
+
+Press Ctrl+C to stop watching. Repeated coins are only shown once, while new high-progress or newly graduated coins are printed as they appear.
+
 ```text
 $ pumpfun-graduation-tracker
 TICKER  MCAP    CURVE  SOL LEFT  AGE  MINT

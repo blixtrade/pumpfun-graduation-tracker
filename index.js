@@ -2,9 +2,16 @@ import { call, addr, API, KEY_URL, MemecoinApiError } from './lib/client.js';
 import { usd, pct, num, short, ago, yes, table } from './lib/format.js';
 export { API, KEY_URL, MemecoinApiError };
 export const USAGE = [
-  'Usage: pumpfun-graduation-tracker [graduating|graduated] [--limit 20] [--min-progress 0-100] [--json]',
+  'Usage: pumpfun-graduation-tracker [graduating|graduated] [--limit 20] [--min-progress 0-100] [--watch] [--interval 15] [--json]',
   '  --min-progress <0-100>  Only show graduating coins at or above this bonding-curve progress percentage',
+  '  --watch                 Keep polling until interrupted and show newly seen coins',
+  '  --interval <seconds>    Seconds between polls in --watch mode (default 15, min 5)',
 ].join('\n');
+
+export const DEFAULT_INTERVAL = 15;
+export const MIN_INTERVAL = 5;
+/** Default high-progress threshold, matching the API's 80%+ graduating feed. */
+export const HIGH_PROGRESS_THRESHOLD = 80;
 
 /** Coins 80%+ through the pump.fun curve. */
 export const graduating = ({ limit = 20, ...o } = {}) => call('/v1/memecoin/graduating', { ...o, query: { limit } });
@@ -16,7 +23,18 @@ export function view(d) {
   return table(d.graduating || [], [['TICKER', (t) => t.symbol], ['MCAP', (t) => usd(t.market_cap_usd)], ['CURVE', (t) => t.progress_pct == null ? '-' : t.progress_pct + '%'], ['SOL LEFT', (t) => num(t.sol_to_graduate)], ['AGE', (t) => ago(t.created_at)], ['MINT', (t) => t.mint]]);
 }
 
-export async function run(args) {
+export function parseInterval(raw) {
+  if (raw === undefined) return DEFAULT_INTERVAL;
+  const parsed = typeof raw === 'number'
+    ? raw
+    : (typeof raw === 'string' && /^\d+$/.test(raw) ? Number(raw) : NaN);
+  if (!Number.isInteger(parsed) || parsed < MIN_INTERVAL) {
+    throw new Error(`Invalid --interval value: ${raw}. ${USAGE}`);
+  }
+  return parsed;
+}
+
+function parseOptions(args) {
   let limit = 20;
   if (args.limit !== undefined) {
     const raw = args.limit;
@@ -37,9 +55,99 @@ export async function run(args) {
     }
     minProgress = parsed;
   }
-  const data = args._[0] === 'graduated' ? await graduated({ limit }) : await graduating({ limit });
+  const interval = parseInterval(args.interval);
+  const target = args._?.[0] === 'graduated' ? 'graduated' : 'graduating';
+  const watch = Boolean(args.watch) && !args.once;
+  return { limit, minProgress, interval, target, watch };
+}
+
+async function fetchOnce({ limit, minProgress, target }, signal) {
+  const request = signal ? { signal } : {};
+  const data = target === 'graduated'
+    ? await graduated({ limit, ...request })
+    : await graduating({ limit, ...request });
   const filtered = minProgress === undefined || !Array.isArray(data?.graduating)
     ? data
     : { ...data, graduating: data.graduating.filter((t) => (t.progress_pct ?? 0) >= minProgress) };
   return { data: filtered, text: view(filtered) };
+}
+
+function collectNewEvents(target, data, seen) {
+  const isGraduated = target === 'graduated';
+  const rows = isGraduated
+    ? (Array.isArray(data?.graduated) ? data.graduated : [])
+    : (Array.isArray(data?.graduating) ? data.graduating : []);
+  const events = [];
+  for (const coin of rows) {
+    if (!coin) continue;
+    if (!isGraduated && !((coin.progress_pct ?? 0) >= HIGH_PROGRESS_THRESHOLD)) continue;
+    const id = coin.mint ?? coin.address ?? coin.symbol;
+    const key = id == null ? null : String(id);
+    if (key != null) {
+      if (seen.has(key)) continue;
+      seen.add(key);
+    }
+    events.push(coin);
+  }
+  const eventData = isGraduated
+    ? { ...(data || {}), graduated: events }
+    : { ...(data || {}), graduating: events };
+  return { data: eventData, events, text: view(eventData) };
+}
+
+function abortableSleep(ms, signal) {
+  return new Promise((resolve, reject) => {
+    if (signal?.aborted) return reject(signal.reason);
+    const timer = setTimeout(() => {
+      signal?.removeEventListener('abort', onAbort);
+      resolve();
+    }, Math.max(0, ms));
+    const onAbort = () => {
+      clearTimeout(timer);
+      reject(signal.reason);
+    };
+    signal?.addEventListener('abort', onAbort, { once: true });
+  });
+}
+
+async function watchLoop(opts, { signal, onCycle = () => {}, onError = () => {}, sleep = abortableSleep } = {}) {
+  const seen = new Set();
+  let lastError;
+  while (!signal?.aborted) {
+    let out = null;
+    try {
+      out = await fetchOnce(opts, signal);
+    } catch (e) {
+      if (signal?.aborted) break;
+      if (e?.code === 'missing_api_key') throw e;
+      const message = e?.message || String(e);
+      if (message !== lastError) {
+        lastError = message;
+        onError(e);
+      }
+    }
+    if (out) {
+      lastError = undefined;
+      onCycle(collectNewEvents(opts.target, out.data, seen));
+    }
+    if (signal?.aborted) break;
+    try {
+      await sleep(opts.interval * 1000, signal);
+    } catch (e) {
+      if (signal?.aborted) break;
+      throw e;
+    }
+  }
+  return null;
+}
+
+export async function watch(args, options = {}) {
+  const opts = { ...parseOptions(args), watch: true };
+  return watchLoop(opts, options);
+}
+
+export async function run(args, options = {}) {
+  const opts = parseOptions(args);
+  if (opts.watch) return watchLoop(opts, options);
+  return fetchOnce(opts, options.signal);
 }
