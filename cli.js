@@ -16,7 +16,13 @@ const useColor = process.stdout.isTTY && !args['no-color'] && !process.env.NO_CO
 const print = (out) => {
   if (!out) return;
   if (args.json) {
-    console.log(JSON.stringify(out.data, null, 2));
+    if (watching && Array.isArray(out.events)) {
+      for (const coin of out.events) {
+        console.log(JSON.stringify(coin));
+      }
+    } else {
+      console.log(JSON.stringify(out.data, null, 2));
+    }
   } else {
     console.log(useColor ? styleOutput(out.text) : out.text);
     if (args.demo) console.error('\n[demo mode — sample mainnet data; set MEMECOINAPI_KEY for live queries]');
