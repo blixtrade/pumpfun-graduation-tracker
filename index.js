@@ -56,7 +56,11 @@ function parseOptions(args) {
     minProgress = parsed;
   }
   const interval = parseInterval(args.interval);
-  const target = args._?.[0] === 'graduated' ? 'graduated' : 'graduating';
+  const rawMode = args._?.[0];
+  const target = rawMode === undefined ? 'graduating' : rawMode;
+  if (target !== 'graduating' && target !== 'graduated') {
+    throw new Error(`Unknown mode "${rawMode}". ${USAGE}`);
+  }
   const watch = Boolean(args.watch) && !args.once;
   return { limit, minProgress, interval, target, watch };
 }
