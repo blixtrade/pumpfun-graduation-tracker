@@ -40,6 +40,7 @@ export interface WatchOptions {
 export declare function graduating(...args: any[]): any;
 export declare function graduated(...args: any[]): any;
 export declare function view(data: any): string;
+export declare function csv(data: any): string;
 export declare function parseInterval(raw: unknown): number;
 export declare function watch(args: { _?: string[]; [key: string]: unknown }, options?: WatchOptions): Promise<null>;
 export declare function run(args: { _: string[]; [key: string]: unknown }, options?: WatchOptions): Promise<{ data: any; text: string } | null>;

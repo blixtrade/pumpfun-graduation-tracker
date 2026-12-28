@@ -2,7 +2,7 @@ import { call, addr, API, KEY_URL, MemecoinApiError } from './lib/client.js';
 import { usd, pct, num, short, ago, yes, table } from './lib/format.js';
 export { API, KEY_URL, MemecoinApiError };
 export const USAGE = [
-  'Usage: pumpfun-graduation-tracker [graduating|graduated] [--limit 20] [--min-progress 0-100] [--watch] [--interval 15] [--json]',
+  'Usage: pumpfun-graduation-tracker [graduating|graduated] [--limit 20] [--min-progress 0-100] [--watch] [--interval 15] [--json|--csv]',
   '  --min-progress <0-100>  Only show graduating coins at or above this bonding-curve progress percentage',
   '  --watch                 Keep polling until interrupted and show newly seen coins',
   '  --interval <seconds>    Seconds between polls in --watch mode (default 15, min 5)',
@@ -42,6 +42,24 @@ export function view(d) {
     ['AGE', (t) => formatAgo(t?.created_at)],
     ['MINT', (t) => formatText(t?.mint)],
   ]);
+}
+
+function csvCell(value) {
+  if (value === undefined || value === null) return '';
+  const s = String(value);
+  return /[",\r\n]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s;
+}
+
+export function csv(d) {
+  const isGraduated = Array.isArray(d?.graduated);
+  const cols = isGraduated
+    ? ['symbol', 'market_cap_usd', 'liquidity_usd', 'dex', 'migrated_at', 'mint']
+    : ['symbol', 'market_cap_usd', 'progress_pct', 'sol_to_graduate', 'created_at', 'mint'];
+  const rows = isGraduated ? d.graduated : (Array.isArray(d?.graduating) ? d.graduating : []);
+  return [
+    cols.join(','),
+    ...rows.map((row) => cols.map((col) => csvCell(row?.[col])).join(',')),
+  ].join('\n');
 }
 
 export function parseInterval(raw) {
