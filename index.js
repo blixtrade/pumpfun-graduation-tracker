@@ -2,8 +2,9 @@ import { call, addr, API, KEY_URL, MemecoinApiError } from './lib/client.js';
 import { usd, pct, num, short, ago, yes, table } from './lib/format.js';
 export { API, KEY_URL, MemecoinApiError };
 export const USAGE = [
-  'Usage: pumpfun-graduation-tracker [graduating|graduated] [--limit 20] [--min-progress 0-100] [--watch] [--interval 15] [--json]',
+  'Usage: pumpfun-graduation-tracker [graduating|graduated] [--limit 20] [--min-progress 0-100] [--min-mcap <usd>] [--watch] [--interval 15] [--json]',
   '  --min-progress <0-100>  Only show graduating coins at or above this bonding-curve progress percentage',
+  '  --min-mcap <usd>        Only show coins at or above this market cap in USD',
   '  --watch                 Keep polling until interrupted and show newly seen coins',
   '  --interval <seconds>    Seconds between polls in --watch mode (default 15, min 5)',
 ].join('\n');
@@ -76,6 +77,17 @@ function parseOptions(args) {
     }
     minProgress = parsed;
   }
+  let minMcap;
+  if (args['min-mcap'] !== undefined) {
+    const raw = args['min-mcap'];
+    const parsed = typeof raw === 'number'
+      ? raw
+      : (typeof raw === 'string' && /^(?:\d+(?:\.\d*)?|\.\d+)$/.test(raw.trim()) ? Number(raw) : NaN);
+    if (!Number.isFinite(parsed) || parsed < 0) {
+      throw new Error(`Invalid --min-mcap value: ${raw}. ${USAGE}`);
+    }
+    minMcap = parsed;
+  }
   const interval = parseInterval(args.interval);
   const rawMode = args._?.[0];
   const target = rawMode === undefined ? 'graduating' : rawMode;
@@ -83,17 +95,25 @@ function parseOptions(args) {
     throw new Error(`Unknown mode "${rawMode}". ${USAGE}`);
   }
   const watch = Boolean(args.watch) && !args.once;
-  return { limit, minProgress, interval, target, watch };
+  return { limit, minProgress, minMcap, interval, target, watch };
 }
 
-async function fetchOnce({ limit, minProgress, target }, signal) {
+async function fetchOnce({ limit, minProgress, minMcap, target }, signal) {
   const request = signal ? { signal } : {};
   const data = target === 'graduated'
     ? await graduated({ limit, ...request })
     : await graduating({ limit, ...request });
-  const filtered = minProgress === undefined || !Array.isArray(data?.graduating)
-    ? data
-    : { ...data, graduating: data.graduating.filter((t) => (t.progress_pct ?? 0) >= minProgress) };
+  let filtered = data;
+  if (minProgress !== undefined && Array.isArray(filtered?.graduating)) {
+    filtered = { ...filtered, graduating: filtered.graduating.filter((t) => (t.progress_pct ?? 0) >= minProgress) };
+  }
+  if (minMcap !== undefined) {
+    if (target === 'graduated' && Array.isArray(filtered?.graduated)) {
+      filtered = { ...filtered, graduated: filtered.graduated.filter((t) => (t.market_cap_usd ?? 0) >= minMcap) };
+    } else if (target !== 'graduated' && Array.isArray(filtered?.graduating)) {
+      filtered = { ...filtered, graduating: filtered.graduating.filter((t) => (t.market_cap_usd ?? 0) >= minMcap) };
+    }
+  }
   return { data: filtered, text: view(filtered) };
 }
 
