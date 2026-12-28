@@ -18,9 +18,30 @@ export const graduating = ({ limit = 20, ...o } = {}) => call('/v1/memecoin/grad
 /** Coins that just left the curve and trade in a real pool. */
 export const graduated = ({ limit = 20, ...o } = {}) => call('/v1/memecoin/graduated', { ...o, query: { limit } });
 
+const formatText = (value) => (typeof value === 'string' && value.trim() !== '' ? value : '-');
+const formatNumber = (value, f) => (Number.isFinite(value) ? f(value) : '-');
+const formatProgress = (value) => (Number.isFinite(value) && value >= 0 && value <= 100 ? `${value}%` : '-');
+const formatAgo = (value) => (typeof value === 'string' && Number.isFinite(Date.parse(value)) ? ago(value) : '-');
+
 export function view(d) {
-  if (d.graduated) return table(d.graduated, [['TICKER', (t) => t.symbol], ['MCAP', (t) => usd(t.market_cap_usd)], ['LIQUIDITY', (t) => usd(t.liquidity_usd)], ['DEX', (t) => t.dex], ['MIGRATED', (t) => ago(t.migrated_at)], ['MINT', (t) => t.mint]]);
-  return table(d.graduating || [], [['TICKER', (t) => t.symbol], ['MCAP', (t) => usd(t.market_cap_usd)], ['CURVE', (t) => t.progress_pct == null ? '-' : t.progress_pct + '%'], ['SOL LEFT', (t) => num(t.sol_to_graduate)], ['AGE', (t) => ago(t.created_at)], ['MINT', (t) => t.mint]]);
+  if (Array.isArray(d?.graduated)) {
+    return table(d.graduated, [
+      ['TICKER', (t) => formatText(t?.symbol)],
+      ['MCAP', (t) => formatNumber(t?.market_cap_usd, usd)],
+      ['LIQUIDITY', (t) => formatNumber(t?.liquidity_usd, usd)],
+      ['DEX', (t) => formatText(t?.dex)],
+      ['MIGRATED', (t) => formatAgo(t?.migrated_at)],
+      ['MINT', (t) => formatText(t?.mint)],
+    ]);
+  }
+  return table(Array.isArray(d?.graduating) ? d.graduating : [], [
+    ['TICKER', (t) => formatText(t?.symbol)],
+    ['MCAP', (t) => formatNumber(t?.market_cap_usd, usd)],
+    ['CURVE', (t) => formatProgress(t?.progress_pct)],
+    ['SOL LEFT', (t) => formatNumber(t?.sol_to_graduate, num)],
+    ['AGE', (t) => formatAgo(t?.created_at)],
+    ['MINT', (t) => formatText(t?.mint)],
+  ]);
 }
 
 export function parseInterval(raw) {
