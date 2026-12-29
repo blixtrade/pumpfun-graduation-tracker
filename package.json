@@ -1,6 +1,6 @@
 {
   "name": "pumpfun-graduation-tracker",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Track pump.fun coins about to graduate (80%+ through the bonding curve) and the ones that just migrated to PumpSwap. CLI and Node library. Powered by memecoinapi.com.",
   "type": "module",
   "main": "index.js",
