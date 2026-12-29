@@ -117,8 +117,11 @@ async function fetchOnce({ limit, minProgress, minMcap, target }, signal) {
   return { data: filtered, text: view(filtered) };
 }
 
-function collectNewEvents(target, data, seen) {
+export const DEFAULT_MAX_SEEN = 5000;
+
+function collectNewEvents(target, data, seen, maxSeen = DEFAULT_MAX_SEEN) {
   const isGraduated = target === 'graduated';
+  const limit = Number.isInteger(maxSeen) && maxSeen > 0 ? maxSeen : DEFAULT_MAX_SEEN;
   const rows = isGraduated
     ? (Array.isArray(data?.graduated) ? data.graduated : [])
     : (Array.isArray(data?.graduating) ? data.graduating : []);
@@ -131,6 +134,9 @@ function collectNewEvents(target, data, seen) {
     if (key != null) {
       if (seen.has(key)) continue;
       seen.add(key);
+      while (seen.size > limit) {
+        seen.delete(seen.values().next().value);
+      }
     }
     events.push(coin);
   }
@@ -155,7 +161,7 @@ function abortableSleep(ms, signal) {
   });
 }
 
-async function watchLoop(opts, { signal, onCycle = () => {}, onError = () => {}, sleep = abortableSleep } = {}) {
+async function watchLoop(opts, { signal, onCycle = () => {}, onError = () => {}, sleep = abortableSleep, maxSeen = DEFAULT_MAX_SEEN } = {}) {
   const seen = new Set();
   let lastError;
   while (!signal?.aborted) {
@@ -173,7 +179,7 @@ async function watchLoop(opts, { signal, onCycle = () => {}, onError = () => {},
     }
     if (out) {
       lastError = undefined;
-      onCycle(collectNewEvents(opts.target, out.data, seen));
+      onCycle(collectNewEvents(opts.target, out.data, seen, maxSeen));
     }
     if (signal?.aborted) break;
     try {
