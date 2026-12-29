@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { run, watch, HIGH_PROGRESS_THRESHOLD } from '../index.js';
+import { run, watch, HIGH_PROGRESS_THRESHOLD, DEFAULT_MAX_SEEN } from '../index.js';
 
 const origFetch = globalThis.fetch;
 const origKey = process.env.MEMECOINAPI_KEY;
@@ -327,6 +327,56 @@ test('aborting while waiting stops the loop without scheduling another cycle', a
     controller.abort();
     assert.equal(await loop, null);
     assert.equal(fetchCalls, 1);
+  } finally {
+    controller.abort();
+    await loop;
+  }
+});
+
+test('watch bounds the seen Set with maxSeen and evicts the oldest keys FIFO', async () => {
+  assert.equal(DEFAULT_MAX_SEEN, 5000);
+  const responses = [
+    [coin('a'), coin('b')], // cycle 1: emits a, b; seen = [a, b]
+    [coin('b'), coin('c')], // cycle 2: emits c; seen = [b, c] (a evicted)
+    [coin('a'), coin('c')], // cycle 3: c still seen, a re-emits; seen = [c, a] (b evicted)
+    [coin('b'), coin('a')], // cycle 4: a still seen, b re-emits; seen = [a, b] (c evicted)
+  ];
+  let fetchCalls = 0;
+  globalThis.fetch = async () => {
+    const batch = responses[Math.min(fetchCalls, responses.length - 1)];
+    fetchCalls++;
+    return json({ graduating: batch });
+  };
+  const controller = new AbortController();
+  const scheduler = createScheduler();
+  const cycles = [];
+  const loop = watch(
+    { _: [], interval: '5' },
+    {
+      signal: controller.signal,
+      sleep: scheduler.sleep,
+      maxSeen: 2,
+      onCycle: (cycle) => cycles.push(cycle),
+    },
+  );
+  try {
+    await waitFor(() => fetchCalls === 1 && scheduler.calls.length === 1, 'cycle 1');
+    assert.deepEqual(cycles[0].events.map((c) => c.mint), ['a', 'b']);
+
+    scheduler.calls[0].resolve();
+    await waitFor(() => fetchCalls === 2 && scheduler.calls.length === 2, 'cycle 2');
+    assert.deepEqual(cycles[1].events.map((c) => c.mint), ['c']);
+
+    scheduler.calls[1].resolve();
+    await waitFor(() => fetchCalls === 3 && scheduler.calls.length === 3, 'cycle 3');
+    assert.deepEqual(cycles[2].events.map((c) => c.mint), ['a'], 'oldest key a was evicted while c remained cached');
+
+    scheduler.calls[2].resolve();
+    await waitFor(() => fetchCalls === 4 && scheduler.calls.length === 4, 'cycle 4');
+    assert.deepEqual(cycles[3].events.map((c) => c.mint), ['b'], 'b was evicted next while a remained cached');
+
+    controller.abort();
+    assert.equal(await loop, null);
   } finally {
     controller.abort();
     await loop;
